@@ -1,6 +1,11 @@
-#app.py
+# app.py
+# pip install streamlit-drawable-canvas
+# streamlit run app.py
 
-# streamlit run Göran_ML_CNN_sparad.py
+import os
+
+os.environ["TF_CPP_MIN_LOG_LEVEL"] = "2"
+os.environ["TF_ENABLE_ONEDNN_OPTS"] = "0"
 
 import streamlit as st
 import numpy as np
@@ -14,18 +19,33 @@ from tensorflow.keras.models import load_model
 # -----------------------------
 with open("accuracy.txt", "r") as f:
     accuracy = f.read()
-    
+
+# -----------------------------
+# Session state för canvas reset
+# -----------------------------
+if "canvas_key" not in st.session_state:
+    st.session_state.canvas_key = 0
 
 # -----------------------------
 # Ladda modell
 # -----------------------------
 model = load_model("mnist_cnn.keras")
 
-st.title("MNIST CNN Digit Recognizer")
+# -----------------------------
+# Titel
+# -----------------------------
+st.title("MNIST CNN Digit Recognizer XXX")
 
 st.write(f"Model Accuracy: {float(accuracy)*100:.2f}%")
 
 st.write("Rita en siffra mellan 0 och 9")
+
+# -----------------------------
+# Rensa-knapp
+# -----------------------------
+if st.button("Rensa"):
+    st.session_state.canvas_key += 1
+    st.rerun()
 
 # -----------------------------
 # Canvas
@@ -38,7 +58,7 @@ canvas_result = st_canvas(
     width=280,
     height=280,
     drawing_mode="freedraw",
-    key="canvas",
+    key=f"canvas_{st.session_state.canvas_key}",
 )
 
 # -----------------------------
@@ -48,39 +68,49 @@ if canvas_result.image_data is not None:
 
     img = canvas_result.image_data
 
-    # Kontrollera tom canvas
-    if np.sum(img) > 0:
+    # Ta grayscale-kanalen
+    img_gray = img[:, :, 0]
 
-        # RGBA -> grayscale
-        img = Image.fromarray(
-            (img[:, :, 0]).astype(np.uint8)
+    # Räkna ljusa pixlar
+    pixels_drawn = np.sum(img_gray > 200)
+
+    # Visa prediction endast om något ritats
+    if pixels_drawn > 500:
+
+        # PIL image
+        img_pil = Image.fromarray(
+            img_gray.astype(np.uint8)
         )
 
         # Resize till 28x28
-        img = img.resize((28, 28))
+        img_pil = img_pil.resize((28, 28))
 
-        # PIL -> numpy
-        img_array = np.array(img)
+        # Convert till numpy
+        img_array = np.array(img_pil)
 
-        # Normalisera
+        # Normalize
         img_array = img_array.astype("float32") / 255.0
 
-        # Visa inputbild
-        # st.image(img_array, width=150)
-
-        # CNN behöver shape:
-        # (1,28,28,1)
+        # CNN input shape
         img_input = img_array.reshape(1, 28, 28, 1)
 
-        # Prediktion
-        prediction = model.predict(img_input)
+        # Predict
+        prediction = model.predict(
+            img_input,
+            verbose=0
+        )
 
         predicted_digit = np.argmax(prediction)
 
         probabilities = prediction[0]
 
+        # Visa bild
+        st.image(img_array, width=150)
+
+        # Visa prediction
         st.header(f"Gissning: {predicted_digit}")
 
+        # Visa sannolikheter
         st.subheader("Sannolikheter")
 
         for i, prob in enumerate(probabilities):
