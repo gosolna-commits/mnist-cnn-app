@@ -34,7 +34,7 @@ model = load_model("mnist_cnn.keras")
 # -----------------------------
 # Titel
 # -----------------------------
-st.title("MNIST CNN Digit Recognizer XXX")
+st.title("MNIST CNN Digit Recognizer")
 
 st.write(f"Model Accuracy: {float(accuracy)*100:.2f}%")
 
@@ -43,9 +43,9 @@ st.write("Rita en siffra mellan 0 och 9")
 # -----------------------------
 # Rensa-knapp
 # -----------------------------
-if st.button("Rensa"):
-    st.session_state.canvas_key += 1
-    st.rerun()
+#if st.button("Rensa"):
+#    st.session_state.canvas_key += 1
+#    st.rerun()
 
 # -----------------------------
 # Canvas
